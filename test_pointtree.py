@@ -50,6 +50,28 @@ class TestVirtaxPointTree(unittest.IsolatedAsyncioTestCase):
             finally:
                 await backend.cleanup_all()
 
+    async def test_real_grpc_wire_protocol_with_official_async_client(self) -> None:
+        from virtax._dial import dialing
+        from virtax_grpc_devbench import start_virtax_grpc_devbench
+
+        old_port = dialing.port
+        dialing.port = 17401
+        srv, st = await start_virtax_grpc_devbench("127.0.0.1", 17401)
+        backend = LiveVirtaxBackend(api="127.0.0.1", api_key="vk_unit_test")
+        try:
+            ver = await backend.client.cluster.version()
+            self.assertIn("0.1.21", str(ver.build))
+            tourney = await run_speculative_point_tournament(backend, mode_label="devbench-grpc")
+            self.assertEqual(tourney.winning_candidate, "gen2_cache_tiled_delta_t_simd")
+            bisect = await run_live_memory_point_bisect(backend, total_steps=8, hidden_bug_step=6)
+            self.assertEqual(bisect.culprit_step_found, 6)
+            self.assertLessEqual(bisect.probes_executed, 3)
+        finally:
+            await backend.cleanup_all()
+            await srv.stop(0)
+            st.close()
+            dialing.port = old_port
+
 
 if __name__ == "__main__":
     unittest.main()

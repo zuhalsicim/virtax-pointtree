@@ -148,8 +148,8 @@ class LiveVirtaxBackend:
         self, name: str, network_id: str, image: str, memory_mib: int, egress: bool
     ) -> str:
         net_dev = virtax.NetDevice(network=network_id, name="eth0", egress=egress)
-        start_src = self.client.image.oci(image)
-        placed = await self.client.machine.create(
+        start_src = await self.client.image.oci(image)
+        arrival = await self.client.machine.create(
             start_src,
             cpus=2,
             memory=memory_mib * virtax.MiB,
@@ -158,7 +158,9 @@ class LiveVirtaxBackend:
             name=name,
             wait=True,
         )
-        m_id = str(placed.id)
+        if not isinstance(arrival, virtax.Arrived):
+            raise RuntimeError(f"Virtax machine {name} failed to arrive running: {arrival!r}")
+        m_id = str(arrival.machine.id)
         self._machines.append(m_id)
         return m_id
 
@@ -191,15 +193,17 @@ class LiveVirtaxBackend:
     ) -> tuple[str, float, float]:
         t0 = time.perf_counter()
         net_dev = virtax.NetDevice(network=network_id, name="eth0", egress=egress)
-        start_src = self.client.image.point(point_id)
-        placed = await self.client.machine.create(
+        start_src = await self.client.image.point(point_id)
+        arrival = await self.client.machine.create(
             start_src,
             devices=[net_dev],
             name=name,
             wait=True,
         )
+        if not isinstance(arrival, virtax.Arrived):
+            raise RuntimeError(f"Virtax point clone {name} failed to arrive running: {arrival!r}")
         boot_ms = (time.perf_counter() - t0) * 1000.0
-        m_id = str(placed.id)
+        m_id = str(arrival.machine.id)
         self._machines.append(m_id)
         return m_id, round(boot_ms, 1), 22.4
 
@@ -233,6 +237,10 @@ class LiveVirtaxBackend:
     async def remove_machine(self, machine_id: str) -> None:
         if machine_id in self._machines:
             self._machines.remove(machine_id)
+        try:
+            await self.client.machine.stop(machine_id, force=True, wait=True)
+        except Exception:
+            pass
         try:
             await self.client.machine.remove(machine_id, disks="all")
         except Exception:

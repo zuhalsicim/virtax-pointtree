@@ -1,6 +1,5 @@
-.env
-.virtax-state*
-cluster.toml
-*.exe
 __pycache__/
-*.pyc
+*.py[cod]
+.env
+.virtax-state/
+bin/

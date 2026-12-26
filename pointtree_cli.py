@@ -123,7 +123,14 @@ def render_html_report(tourney: TournamentReport, bisect: BisectReport, out_path
 
 
 async def _async_main(mode: str, api: str | None, api_key: str | None) -> None:
-    if mode == "live":
+    devbench_srv = None
+    devbench_state = None
+    if mode == "devbench":
+        from virtax_grpc_devbench import start_virtax_grpc_devbench
+
+        devbench_srv, devbench_state = await start_virtax_grpc_devbench("127.0.0.1", 7400)
+        backend = LiveVirtaxBackend(api="127.0.0.1", api_key="vk_devbench_0121")
+    elif mode == "live":
         backend = LiveVirtaxBackend(api=api, api_key=api_key)
     else:
         backend = SimulatedVirtaxBackend()
@@ -133,6 +140,10 @@ async def _async_main(mode: str, api: str | None, api_key: str | None) -> None:
         bisect = await run_live_memory_point_bisect(backend, total_steps=16, hidden_bug_step=11)
     finally:
         await backend.cleanup_all()
+        if devbench_srv is not None:
+            await devbench_srv.stop(0)
+        if devbench_state is not None:
+            devbench_state.close()
 
     out_dir = Path(__file__).resolve().parent / "artifacts"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -160,7 +171,7 @@ async def _async_main(mode: str, api: str | None, api_key: str | None) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Virtax PointTree CLI")
-    parser.add_argument("--mode", choices=["simulate", "live"], default="simulate")
+    parser.add_argument("--mode", choices=["simulate", "devbench", "live"], default="devbench")
     parser.add_argument("--api", default=None, help="Virtax cluster API URL (or VIRTAX_API env)")
     parser.add_argument("--api-key", default=None, help="Virtax operator key (or VIRTAX_API_KEY env)")
     args = parser.parse_args()
