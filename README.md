@@ -29,7 +29,11 @@ $env:VIRTAX_API="https://YOUR_CLUSTER_IP"; $env:VIRTAX_API_KEY="vk_..."
 python pointtree_cli.py --mode live
 ```
 
+## Live PointTree Memory-CoW DAG & $O(\log N)$ Bisection Dashboard
+
+![Virtax PointTree Interactive DAG Report](artifacts/pointtree_dag_dashboard.png)
+
 ## Mandatory Hackathon Registration Checklist (`https://virtax.dev/hackathon`)
-1. Star `boxd-sh/virtax` on GitHub (`gh repo star boxd-sh/virtax` or click Star in browser).
+1. Click **Star** on `https://github.com/boxd-sh/virtax` in your browser (human verification check on registration form).
 2. Join `#virtax-hackathon` on the official boxd Discord (`https://discord.gg/ka46ermEUB`).
 3. Record a `< 3 minute` screen recording running `pointtree_cli.py` + showing `artifacts/pointtree_dag_report.html` and submit on `https://virtax.dev/hackathon` before **Jan 2, 2027 23:59 CET**.
