@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Virtax PointTree — CoW Speculative Sandbox &amp; Live-Memory Bisector</title>
+<style>
+  body { background:#0b0f19; color:#e2e8f0; font-family:'Inter','Segoe UI',sans-serif; margin:0; padding:32px 24px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:26px; color:#fff; }
+  .sub { color:#94a3b8; margin-bottom:24px; font-size:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+  .kpi { background:#131b2e; border:1px solid #23304f; border-radius:10px; padding:16px; }
+  .kpi .lbl { color:#94a3b8; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; }
+  .kpi .val { font-size:26px; font-weight:800; color:#38bdf8; margin-top:6px; font-family:'Consolas',monospace; }
+  .card { background:#131b2e; border:1px solid #23304f; border-radius:12px; padding:20px; margin-bottom:22px; }
+  h2 { margin:0 0 12px; font-size:18px; color:#f8fafc; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid #1e293b; }
+  th { color:#94a3b8; font-weight:600; }
+  code { background:#090d16; padding:2px 6px; border-radius:4px; color:#a5b4fc; font-family:'Consolas',monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚡ Virtax PointTree — Speculative CoW Memory Sandbox &amp; Live-Memory Bisector</h1>
+  <div class="sub">Built on <code>virtax==0.1.21</code> (Machine • Disk • eBPF Network • Pinned Memory Points) | Mode: <code>simulate</code></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Parallel CoW Speedup</div><div class="val">207.17×</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">148.0s cold → 0.71s Point fan-out</div></div>
+    <div class="kpi"><div class="lbl">CoW Memory Saved</div><div class="val">85.32%</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">4096 MiB → 601 MiB peak</div></div>
+    <div class="kpi"><div class="lbl">Champion Kernel Speedup</div><div class="val">4.18×</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;"><code>gen2_cache_tiled_delta_t_simd</code></div></div>
+    <div class="kpi"><div class="lbl">O(log N) Memory Bisect</div><div class="val">4 probes</div><div style="font-size:12px;color:#94a3b8;margin-top:4px;">Pinpointed Step #11/16 (104.97× faster)</div></div>
+  </div>
+
+  <div class="card">
+    <h2>1. Two-Generation Speculative CoW Point Tournament (Zero-Egress eBPF Clones)</h2>
+    <table>
+      <thead>
+        <tr><th>Candidate Patch</th><th>Forked From Point</th><th>Clone Boot</th><th>Dirty / Shared RAM</th><th>Egress</th><th>Energy Residual</th><th>Kernel Speedup</th><th>Gate Outcome</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>gen1_fp16_uncentered_fast</code></td>
+          <td><code>pnt_0b4e0f6b97</code></td>
+          <td>264.0 ms</td>
+          <td>21.6 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>9.820%</td>
+          <td><b>3.40x</b></td>
+          <td style="color:#ef4444;font-weight:700;">
+            ❌ KILLED
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen1_delta_t_vectorized</code></td>
+          <td><code>pnt_0b4e0f6b97</code></td>
+          <td>255.0 ms</td>
+          <td>24.8 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>0.082%</td>
+          <td><b>2.35x</b></td>
+          <td style="color:#10b981;font-weight:700;">
+            🏆 PROMOTED -> pnt_2119130944
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen1_aggressive_loop_unroll_oom_edge</code></td>
+          <td><code>pnt_0b4e0f6b97</code></td>
+          <td>261.0 ms</td>
+          <td>22.6 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>3.140%</td>
+          <td><b>2.90x</b></td>
+          <td style="color:#ef4444;font-weight:700;">
+            ❌ KILLED
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen1_conservative_f64_baseline_tweak</code></td>
+          <td><code>pnt_0b4e0f6b97</code></td>
+          <td>272.0 ms</td>
+          <td>20.2 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>0.012%</td>
+          <td><b>1.28x</b></td>
+          <td style="color:#10b981;font-weight:700;">
+            ✅ PASS
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen2_cache_tiled_delta_t_simd</code></td>
+          <td><code>pnt_2119130944</code></td>
+          <td>279.0 ms</td>
+          <td>22.6 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>0.045%</td>
+          <td><b>4.18x</b></td>
+          <td style="color:#10b981;font-weight:700;">
+            🏆 PROMOTED -> pnt_8be2acaeed
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen2_unsafe_fast_math_reciprocal</code></td>
+          <td><code>pnt_2119130944</code></td>
+          <td>266.0 ms</td>
+          <td>20.9 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>1.920%</td>
+          <td><b>4.65x</b></td>
+          <td style="color:#ef4444;font-weight:700;">
+            ❌ KILLED
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen2_exfiltration_probe_blocked_by_ebpf</code></td>
+          <td><code>pnt_2119130944</code></td>
+          <td>264.0 ms</td>
+          <td>21.6 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>2.500%</td>
+          <td><b>1.05x</b></td>
+          <td style="color:#ef4444;font-weight:700;">
+            ❌ KILLED
+          </td>
+        </tr>
+        
+        <tr>
+          <td><code>gen2_prefetch_delta_t_blocked</code></td>
+          <td><code>pnt_2119130944</code></td>
+          <td>261.0 ms</td>
+          <td>22.6 / 512 MiB</td>
+          <td>🔒 DENY (eBPF)</td>
+          <td>0.061%</td>
+          <td><b>3.62x</b></td>
+          <td style="color:#10b981;font-weight:700;">
+            ✅ PASS
+          </td>
+        </tr>
+        </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2. O(log N) Sub-Second Live-Memory Point Bisection (Zero Pipeline Replays!)</h2>
+    <table>
+      <thead>
+        <tr><th>Probe</th><th>Pipeline Stage</th><th>Pinned Virtax Point</th><th>Clone Wake</th><th>Conservation Drift</th><th>Binary Search Branch</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>#1</td>
+          <td>Step 8 / 16</td>
+          <td><code>pnt_1c52c18f9e</code></td>
+          <td>263.0 ms</td>
+          <td>0.0000</td>
+          <td style="color:#10b981;font-weight:700;">
+            CLEAN (search right ->)
+          </td>
+        </tr>
+        
+        <tr>
+          <td>#2</td>
+          <td>Step 12 / 16</td>
+          <td><code>pnt_87e0572cab</code></td>
+          <td>256.0 ms</td>
+          <td>0.8400</td>
+          <td style="color:#f59e0b;font-weight:700;">
+            CORRUPTED (<- search left)
+          </td>
+        </tr>
+        
+        <tr>
+          <td>#3</td>
+          <td>Step 10 / 16</td>
+          <td><code>pnt_ba4fa68561</code></td>
+          <td>284.0 ms</td>
+          <td>0.0000</td>
+          <td style="color:#10b981;font-weight:700;">
+            CLEAN (search right ->)
+          </td>
+        </tr>
+        
+        <tr>
+          <td>#4</td>
+          <td>Step 11 / 16</td>
+          <td><code>pnt_752d8e63a4</code></td>
+          <td>258.0 ms</td>
+          <td>0.4200</td>
+          <td style="color:#f59e0b;font-weight:700;">
+            CORRUPTED (<- search left)
+          </td>
+        </tr>
+        </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>
