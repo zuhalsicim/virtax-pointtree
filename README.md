@@ -3,7 +3,7 @@
 **Competition:** `virtax` (by boxd) Holiday Hackathon (`https://virtax.dev/hackathon`)
 **Deadline:** Saturday, January 2, 2027 at 23:59 CET
 **Prize Pool:** **`$15,000` Cash** (`$10,000` 1st / `$3,000` 2nd / `$2,000` 3rd)
-**Demo Video (`1920x1080` 30fps H.264, `<3 min`):** [`artifacts/virtax_pointtree_demo.mp4`](artifacts/virtax_pointtree_demo.mp4)
+**YouTube Demo Video (`0:54`, `1920x1080` 30fps, `<3 min`):** [https://youtu.be/vTa9HhyHYFk](https://youtu.be/vTa9HhyHYFk) ([`artifacts/virtax_pointtree_demo.mp4`](artifacts/virtax_pointtree_demo.mp4))
 
 ## Three Virtax Infrastructure Contributions in One Repo
 
